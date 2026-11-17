@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: project10
+  description: "Lädt das k3s-Binary mit SHA256-Prüfung."
+  license: MIT
+  min_ansible_version: "2.22"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+dependencies: []

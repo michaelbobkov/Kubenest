@@ -1,0 +1,76 @@
+suite: networking
+release:
+  name: webapp
+  namespace: webapp-staging
+tests:
+  - it: T-HC-05 renders default-deny network policy with explicit allowances
+    template: networkpolicy.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - contains:
+          path: spec.policyTypes
+          content: Ingress
+      - contains:
+          path: spec.policyTypes
+          content: Egress
+      - equal:
+          path: spec.ingress[0].from[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"]
+          value: kube-system
+      - equal:
+          path: spec.ingress[0].ports[0].port
+          value: http
+      - equal:
+          path: spec.egress[0].ports[0].port
+          value: 53
+
+  - it: T-HC-06 network policy can be disabled
+    template: networkpolicy.yaml
+    set:
+      networkPolicy.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: T-HC-07 ingress is disabled by default
+    template: ingress.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: T-HC-07 ingress renders host and TLS when enabled
+    template: ingress.yaml
+    set:
+      ingress.enabled: true
+      ingress.host: staging.example.com
+      ingress.tls.secretName: webapp-tls
+    asserts:
+      - equal:
+          path: spec.ingressClassName
+          value: traefik
+      - equal:
+          path: spec.rules[0].host
+          value: staging.example.com
+      - equal:
+          path: spec.tls[0].hosts[0]
+          value: staging.example.com
+      - equal:
+          path: spec.tls[0].secretName
+          value: webapp-tls
+
+  - it: T-HC-07 ingress requires a host when enabled
+    template: ingress.yaml
+    set:
+      ingress.enabled: true
+    asserts:
+      - failedTemplate: {}
+
+  - it: service exposes the named http port
+    template: service.yaml
+    asserts:
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
+          path: spec.ports[0].targetPort
+          value: http

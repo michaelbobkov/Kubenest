@@ -1,0 +1,7 @@
+apiVersion: v2
+name: webapp
+description: Demo-Web-App (podinfo) mit gehärteten Defaults für project10
+type: application
+version: 0.1.0
+appVersion: "6.17.0"
+kubeVersion: ">=1.30.0-0"

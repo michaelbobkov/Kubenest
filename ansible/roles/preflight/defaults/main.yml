@@ -1,0 +1,4 @@
+---
+preflight_k3s_token: "{{ k3s_token }}"
+preflight_gitops_repo_url: "{{ gitops_repo_url }}"
+preflight_k3s_version: "{{ k3s_version }}"

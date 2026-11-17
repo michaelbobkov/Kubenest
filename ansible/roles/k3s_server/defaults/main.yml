@@ -1,0 +1,26 @@
+---
+k3s_server_config_dir: /etc/rancher/k3s
+k3s_server_audit_log_dir: /var/log/k3s-audit
+k3s_server_kubeconfig_local_path: "{{ playbook_dir }}/../.secrets/kubeconfig"
+
+k3s_server_config:
+  token: "{{ k3s_token }}"
+  node-ip: "{{ private_ip }}"
+  advertise-address: "{{ private_ip }}"
+  node-external-ip: "{{ ansible_host }}"
+  flannel-iface: "{{ k3s_flannel_iface }}"
+  tls-san:
+    - "{{ ansible_host }}"
+    - "{{ private_ip }}"
+  write-kubeconfig-mode: "0600"
+  secrets-encryption: true
+  protect-kernel-defaults: true
+  kube-apiserver-arg:
+    - "audit-log-path={{ k3s_server_audit_log_dir }}/audit.log"
+    - "audit-policy-file={{ k3s_server_config_dir }}/audit-policy.yaml"
+    - audit-log-maxage=30
+    - audit-log-maxbackup=10
+    - audit-log-maxsize=100
+
+# Zusätzliche/überschreibende k3s-Optionen (z. B. per group_vars).
+k3s_server_extra_config: {}

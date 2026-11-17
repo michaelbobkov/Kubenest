@@ -1,0 +1,130 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TERRAFORM_VERSION: 1.17.2
+  TFLINT_VERSION: v0.66.0
+  HELM_VERSION: v4.3.2
+  UV_VERSION: 0.13.8
+  # Images per Digest gepinnt (Tags als Kommentar, Updates via Renovate).
+  KUBECONFORM_IMAGE: ghcr.io/yannh/kubeconform@sha256:6b90a5f23d846140ce0194fe050b1995e546eba938f3a6bf10c039dd5e24588f # v0.8.0-alpine
+  ACTIONLINT_IMAGE: rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
+  HELM_UNITTEST_IMAGE: helmunittest/helm-unittest@sha256:28ea86c3e0b07f501f0c2e9c08b9f41e240f4a4b571cb5106b36cf0f0607e989 # 4.3.0-1.2.1
+  CRD_SCHEMAS: https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
+
+jobs:
+  yaml:
+    name: yamllint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --frozen
+      - run: uv run yamllint --strict .
+      - name: actionlint (Workflows inkl. shellcheck)
+        run: docker run --rm -v "${PWD}:/repo" -w /repo "${ACTIONLINT_IMAGE}" -no-color -oneline
+
+  terraform:
+    name: terraform (G-TF-01, T-TF-*)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive -diff
+      - run: terraform init -backend=false -input=false -lockfile=readonly
+      - run: terraform validate
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: ${{ env.TFLINT_VERSION }}
+      - run: tflint --init && tflint --format compact
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: terraform test (mock provider, kein Cloud-Zugriff)
+        run: terraform test
+
+  ansible:
+    name: ansible (T-AN-01..04)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ansible
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --frozen
+      - name: T-AN-01 ansible-lint
+        run: uv run ansible-lint
+      - name: T-AN-02 syntax check
+        run: uv run ansible-playbook -i inventory/hosts.example.yml --syntax-check site.yml
+      - name: T-AN-03/04 render and preflight tests
+        run: uv run ansible-playbook -i localhost, tests/render.yml
+
+  helm:
+    name: helm (G-HC-01, T-HC-*)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - name: G-HC-01 helm lint
+        run: |
+          helm lint --strict charts/webapp
+          for env in staging production; do
+            helm lint --strict charts/webapp -f "gitops/envs/${env}/values.yaml"
+          done
+      - name: T-HC-01..11 helm-unittest
+        run: docker run --rm -v "${PWD}/charts/webapp:/apps" "${HELM_UNITTEST_IMAGE}" .
+      - name: T-HC-12 render per environment + kubeconform
+        run: |
+          for env in staging production; do
+            helm template webapp charts/webapp -n "webapp-${env}" -f "gitops/envs/${env}/values.yaml" \
+              | docker run --rm -i "${KUBECONFORM_IMAGE}" -strict -summary -
+          done
+
+  gitops:
+    name: gitops (T-GO-01..06)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --frozen
+      - name: T-GO-01 kubeconform against Argo CD CRD schemas
+        run: |
+          docker run --rm -v "${PWD}:/w" -w /w "${KUBECONFORM_IMAGE}" \
+            -strict -summary -schema-location default -schema-location "${CRD_SCHEMAS}" gitops/apps
+      - name: T-GO-02..06 policy tests
+        run: uv run pytest tests/gitops

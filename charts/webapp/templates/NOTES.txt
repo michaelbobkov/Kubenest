@@ -1,0 +1,8 @@
+webapp {{ .Chart.AppVersion }} wurde in Namespace {{ .Release.Namespace }} ausgerollt.
+{{- if .Values.ingress.enabled }}
+URL: http{{ if .Values.ingress.tls.secretName }}s{{ end }}://{{ .Values.ingress.host }}/
+{{- else }}
+Lokal testen:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "webapp.fullname" . }} 8080:{{ .Values.service.port }}
+  open http://localhost:8080
+{{- end }}

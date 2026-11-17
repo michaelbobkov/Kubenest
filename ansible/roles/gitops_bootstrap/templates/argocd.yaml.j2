@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: argo-cd
+  namespace: kube-system
+spec:
+  repo: {{ gitops_bootstrap_helm_repo }}
+  chart: argo-cd
+  version: "{{ gitops_bootstrap_argocd_chart_version }}"
+  targetNamespace: {{ gitops_bootstrap_namespace }}
+  createNamespace: true
+  valuesContent: |-
+    {{ gitops_bootstrap_argocd_values | to_nice_yaml(indent=2) | indent(4) }}

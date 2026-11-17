@@ -1,0 +1,41 @@
+---
+# Versionen geprüft 2026-11-15 (argo-cd 10.18.0 = Argo CD v3.6.1)
+gitops_bootstrap_argocd_chart_version: 10.18.0
+gitops_bootstrap_apps_chart_version: 2.0.8
+gitops_bootstrap_helm_repo: https://argoproj.github.io/argo-helm
+gitops_bootstrap_namespace: argocd
+gitops_bootstrap_manifests_dir: /var/lib/rancher/k3s/server/manifests
+
+# Minimale Angriffsfläche: kein Dex/SSO, keine Notifications, kein Web-Terminal.
+# UI nur per `kubectl port-forward` (kein Ingress).
+gitops_bootstrap_argocd_values:
+  fullnameOverride: argocd
+  dex:
+    enabled: false
+  notifications:
+    enabled: false
+  configs:
+    params:
+      server.insecure: false
+    cm:
+      exec.enabled: false
+      timeout.reconciliation: 180s
+
+gitops_bootstrap_root_path: gitops/apps
+
+gitops_bootstrap_root_app_values:
+  applications:
+    root:
+      namespace: "{{ gitops_bootstrap_namespace }}"
+      project: default
+      source:
+        repoURL: "{{ gitops_repo_url }}"
+        targetRevision: "{{ gitops_target_revision }}"
+        path: "{{ gitops_bootstrap_root_path }}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ gitops_bootstrap_namespace }}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true

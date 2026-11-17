@@ -1,0 +1,14 @@
+---
+# Reihenfolge: erst validieren, dann reload – eine kaputte Konfig sperrt so niemanden aus.
+- name: Validate sshd configuration
+  ansible.builtin.command: /usr/sbin/sshd -t
+  changed_when: false
+
+- name: Reload sshd
+  ansible.builtin.systemd_service:
+    name: ssh
+    state: reloaded
+
+- name: Apply sysctl settings
+  ansible.builtin.command: sysctl --system
+  changed_when: true

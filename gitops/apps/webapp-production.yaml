@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: webapp-production
+  namespace: argocd
+  labels:
+    app.kubernetes.io/part-of: project10
+    environment: production
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: webapp
+  source:
+    repoURL: https://github.com/CHANGE-ME/project10.git
+    targetRevision: main
+    path: charts/webapp
+    helm:
+      releaseName: webapp
+      valueFiles:
+        - ../../gitops/envs/production/values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: webapp-production
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
+        pod-security.kubernetes.io/audit: restricted
+        pod-security.kubernetes.io/warn: restricted
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

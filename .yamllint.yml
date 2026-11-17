@@ -1,0 +1,23 @@
+extends: default
+
+ignore: |
+  .venv/
+  .cache/
+  charts/*/templates/
+  terraform/.terraform/
+
+rules:
+  document-start: disable
+  truthy:
+    check-keys: false
+  line-length:
+    max: 160
+    allow-non-breakable-inline-mappings: true
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation: disable
+  braces:
+    max-spaces-inside: 1
+  octal-values:
+    forbid-implicit-octal: true
+    forbid-explicit-octal: true

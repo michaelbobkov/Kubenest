@@ -1,0 +1,20 @@
+---
+# Versionen (geprüft 2026-11-15, siehe docs/spec/SPEC.md)
+k3s_version: v1.37.2+k3s1
+k3s_binary_path: /usr/local/bin/k3s
+
+# Secrets und umgebungsabhängige Werte nur aus der Umgebung (.env), nie im Repo.
+k3s_token: "{{ lookup('ansible.builtin.env', 'K3S_TOKEN') }}"
+gitops_repo_url: "{{ lookup('ansible.builtin.env', 'GITOPS_REPO_URL') }}"
+gitops_target_revision: "{{ lookup('ansible.builtin.env', 'GITOPS_TARGET_REVISION', default='main') }}"
+
+# Netzwerk: Cluster-Verkehr ausschließlich über das private Hetzner-Netz.
+k3s_server_private_ip: "{{ hostvars[groups['k3s_server'][0]]['private_ip'] }}"
+k3s_flannel_iface: >-
+  {{ ansible_facts['interfaces']
+     | map('regex_replace', '-', '_')
+     | map('extract', ansible_facts)
+     | selectattr('ipv4', 'defined')
+     | selectattr('ipv4.address', 'equalto', private_ip)
+     | map(attribute='device')
+     | first }}

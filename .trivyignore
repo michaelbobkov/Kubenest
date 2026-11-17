@@ -1,0 +1,5 @@
+# Ausnahmen für den Trivy-IaC-Scan. Jede Ausnahme braucht Begründung, Ablaufdatum und Verweis.
+
+# KSV-0125 (MEDIUM): "untrusted registry" – ghcr.io/stefanprodan/podinfo ist als Demo-Image
+# bewusst gewählt (ADR-0001). Owner: Plattform-Team. Erneut prüfen bis zum Ablaufdatum.
+KSV-0125 exp:2027-05-15

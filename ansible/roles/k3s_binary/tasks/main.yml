@@ -1,0 +1,16 @@
+---
+- name: Determine k3s release artifact
+  ansible.builtin.set_fact:
+    k3s_binary_arch: "{{ k3s_binary_arch_map[ansible_facts['architecture']] }}"
+    k3s_binary_release_url: "{{ k3s_binary_release_base_url }}/{{ k3s_version | urlencode }}"
+
+# Kein `curl | sh`: Binary wird gegen die offizielle SHA256-Liste des Releases geprüft.
+- name: Download k3s binary with checksum verification
+  ansible.builtin.get_url:
+    url: "{{ k3s_binary_release_url }}/k3s{{ '' if k3s_binary_arch == 'amd64' else '-' ~ k3s_binary_arch }}"
+    checksum: "sha256:{{ k3s_binary_release_url }}/sha256sum-{{ k3s_binary_arch }}.txt"
+    dest: "{{ k3s_binary_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+  notify: K3s binary changed

@@ -1,0 +1,116 @@
+---
+# Render- und Policy-Tests der Ansible-Templates (T-AN-03, T-AN-04).
+# Läuft lokal ohne Server: ansible-playbook tests/render.yml
+- name: Render templates and verify security policies
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../group_vars/all.yml
+    - ../roles/common/defaults/main.yml
+    - ../roles/k3s_server/defaults/main.yml
+    - ../roles/k3s_agent/defaults/main.yml
+    - ../roles/gitops_bootstrap/defaults/main.yml
+    - vars.yml # zuletzt: überschreibt Env-Lookups mit Testwerten
+  tasks:
+    - name: Create render directory
+      ansible.builtin.file:
+        path: "{{ render_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Render templates
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "{{ render_dir }}/{{ item.dest }}"
+        mode: "0600"
+      loop:
+        - { src: ../roles/common/templates/sshd-hardening.conf.j2, dest: sshd-hardening.conf }
+        - { src: ../roles/common/templates/sysctl-k3s.conf.j2, dest: sysctl-k3s.conf }
+        - { src: ../roles/k3s_server/templates/config.yaml.j2, dest: k3s-server-config.yaml }
+        - { src: ../roles/k3s_server/templates/audit-policy.yaml.j2, dest: audit-policy.yaml }
+        - { src: ../roles/k3s_agent/templates/config.yaml.j2, dest: k3s-agent-config.yaml }
+        - { src: ../roles/gitops_bootstrap/templates/argocd.yaml.j2, dest: argocd.yaml }
+        - { src: ../roles/gitops_bootstrap/templates/argocd-root-app.yaml.j2, dest: argocd-root-app.yaml }
+
+    - name: Load rendered files
+      ansible.builtin.set_fact:
+        sshd_conf: "{{ lookup('ansible.builtin.file', render_dir ~ '/sshd-hardening.conf') }}"
+        sysctl_conf: "{{ lookup('ansible.builtin.file', render_dir ~ '/sysctl-k3s.conf') }}"
+        server_cfg: "{{ lookup('ansible.builtin.file', render_dir ~ '/k3s-server-config.yaml') | from_yaml }}"
+        audit_policy: "{{ lookup('ansible.builtin.file', render_dir ~ '/audit-policy.yaml') | from_yaml }}"
+        agent_cfg: "{{ lookup('ansible.builtin.file', render_dir ~ '/k3s-agent-config.yaml') | from_yaml }}"
+        argocd_chart: "{{ lookup('ansible.builtin.file', render_dir ~ '/argocd.yaml') | from_yaml }}"
+        root_chart: "{{ lookup('ansible.builtin.file', render_dir ~ '/argocd-root-app.yaml') | from_yaml }}"
+
+    - name: T-AN-03 sshd hardening
+      ansible.builtin.assert:
+        that:
+          - sshd_conf is search('(?m)^PermitRootLogin no$')
+          - sshd_conf is search('(?m)^PasswordAuthentication no$')
+          - sshd_conf is search('(?m)^KbdInteractiveAuthentication no$')
+          - sshd_conf is search('(?m)^X11Forwarding no$')
+          - sshd_conf is search('(?m)^MaxAuthTries 3$')
+
+    - name: T-AN-03 kernel defaults required by protect-kernel-defaults
+      ansible.builtin.assert:
+        that:
+          - sysctl_conf is search('(?m)^vm.overcommit_memory = 1$')
+          - sysctl_conf is search('(?m)^vm.panic_on_oom = 0$')
+          - sysctl_conf is search('(?m)^kernel.panic = 10$')
+          - sysctl_conf is search('(?m)^kernel.panic_on_oops = 1$')
+
+    - name: T-AN-03 k3s server configuration
+      ansible.builtin.assert:
+        that:
+          - server_cfg['secrets-encryption'] is true
+          - server_cfg['protect-kernel-defaults'] is true
+          - server_cfg['write-kubeconfig-mode'] == '0600'
+          - server_cfg['node-ip'] == '10.0.1.10'
+          - server_cfg['advertise-address'] == '10.0.1.10'
+          - server_cfg['flannel-iface'] == 'enp7s0'
+          - "'203.0.113.10' in server_cfg['tls-san']"
+          - server_cfg['token'] | length >= 32
+          - server_cfg['kube-apiserver-arg'] | select('match', '^audit-policy-file=') | list | length == 1
+          - server_cfg['kube-apiserver-arg'] | select('match', '^audit-log-path=') | list | length == 1
+
+    - name: T-AN-03 audit policy logs secrets only at metadata level
+      ansible.builtin.assert:
+        that:
+          - audit_policy.kind == 'Policy'
+          - audit_policy.rules | selectattr('resources', 'defined') | map(attribute='level') | list is subset(['Metadata', 'None'])
+          - audit_policy.rules | selectattr('level', 'in', ['Request', 'RequestResponse']) | list | length == 0
+
+    - name: T-AN-03 k3s agent joins via private network
+      ansible.builtin.assert:
+        that:
+          - agent_cfg.server == 'https://10.0.1.10:6443'
+          - agent_cfg['node-ip'] == '10.0.1.10'
+          - agent_cfg['protect-kernel-defaults'] is true
+          - agent_cfg['token'] == k3s_token
+
+    - name: T-AN-03 Argo CD bootstrap is pinned and points to the GitOps repo
+      ansible.builtin.assert:
+        that:
+          - argocd_chart.kind == 'HelmChart'
+          - argocd_chart.spec.version == gitops_bootstrap_argocd_chart_version
+          - argocd_chart.spec.version is match('^[0-9]+\.[0-9]+\.[0-9]+$')
+          - (argocd_chart.spec.valuesContent | from_yaml).dex.enabled is false
+          - root_chart.spec.version is match('^[0-9]+\.[0-9]+\.[0-9]+$')
+          - (root_chart.spec.valuesContent | from_yaml).applications.root.source.repoURL == gitops_repo_url
+          - (root_chart.spec.valuesContent | from_yaml).applications.root.source.path == 'gitops/apps'
+          - (root_chart.spec.valuesContent | from_yaml).applications.root.syncPolicy.automated.selfHeal is true
+
+    - name: T-AN-04 preflight accepts valid input
+      ansible.builtin.include_role:
+        name: preflight
+
+    - name: T-AN-04 preflight rejects weak token and insecure repo URL
+      ansible.builtin.include_tasks: preflight_must_fail.yml
+      loop:
+        - { k3s_token: short, gitops_repo_url: "https://github.com/example/project10.git" }
+        - { k3s_token: "", gitops_repo_url: "https://github.com/example/project10.git" }
+        - { k3s_token: test-token-0123456789abcdef0123456789abcdef, gitops_repo_url: "http://github.com/example/project10.git" }
+        - { k3s_token: test-token-0123456789abcdef0123456789abcdef, gitops_repo_url: "https://github.com/CHANGE-ME/project10.git" }
+      loop_control:
+        loop_var: bad_input

@@ -1,0 +1,12 @@
+---
+k3s_agent_config_dir: /etc/rancher/k3s
+
+k3s_agent_config:
+  server: "https://{{ k3s_server_private_ip }}:6443"
+  token: "{{ k3s_token }}"
+  node-ip: "{{ private_ip }}"
+  node-external-ip: "{{ ansible_host }}"
+  flannel-iface: "{{ k3s_flannel_iface }}"
+  protect-kernel-defaults: true
+
+k3s_agent_extra_config: {}

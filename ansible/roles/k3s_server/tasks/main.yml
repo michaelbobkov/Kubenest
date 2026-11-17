@@ -1,0 +1,86 @@
+---
+- name: Install k3s binary
+  ansible.builtin.include_role:
+    name: k3s_binary
+
+- name: Create k3s directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - "{{ k3s_server_config_dir }}"
+    - "{{ k3s_server_audit_log_dir }}"
+
+- name: Write k3s server configuration
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ k3s_server_config_dir }}/config.yaml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart k3s
+
+- name: Write API audit policy
+  ansible.builtin.template:
+    src: audit-policy.yaml.j2
+    dest: "{{ k3s_server_config_dir }}/audit-policy.yaml"
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Restart k3s
+
+- name: Install k3s systemd unit
+  ansible.builtin.template:
+    src: k3s.service.j2
+    dest: /etc/systemd/system/k3s.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart k3s
+
+- name: Enable and start k3s
+  ansible.builtin.systemd_service:
+    name: k3s
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply pending restarts
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for Kubernetes API to become ready
+  ansible.builtin.command: "{{ k3s_binary_path }} kubectl get --raw=/readyz"
+  register: k3s_server_readyz
+  retries: 30
+  delay: 10
+  until: k3s_server_readyz.rc == 0
+  changed_when: false
+
+- name: Read kubeconfig
+  ansible.builtin.slurp:
+    src: "{{ k3s_server_config_dir }}/k3s.yaml"
+  register: k3s_server_kubeconfig
+  no_log: true
+
+- name: Create local secrets directory
+  ansible.builtin.file:
+    path: "{{ k3s_server_kubeconfig_local_path | dirname }}"
+    state: directory
+    mode: "0700"
+  delegate_to: localhost
+  become: false
+  run_once: true
+
+- name: Store kubeconfig locally (API über öffentliche IP, nur aus admin_cidrs erreichbar)
+  ansible.builtin.copy:
+    content: "{{ k3s_server_kubeconfig.content | b64decode | replace('https://127.0.0.1:6443', 'https://' ~ ansible_host ~ ':6443') }}"
+    dest: "{{ k3s_server_kubeconfig_local_path }}"
+    mode: "0600"
+  delegate_to: localhost
+  become: false
+  run_once: true
+  no_log: true

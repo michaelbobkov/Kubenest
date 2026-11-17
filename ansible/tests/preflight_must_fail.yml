@@ -1,0 +1,23 @@
+---
+- name: Run preflight with invalid input
+  block:
+    - name: Include preflight role
+      ansible.builtin.include_role:
+        name: preflight
+      vars:
+        preflight_k3s_token: "{{ bad_input.k3s_token }}"
+        preflight_gitops_repo_url: "{{ bad_input.gitops_repo_url }}"
+
+    - name: Mark unexpected success
+      ansible.builtin.set_fact:
+        preflight_unexpectedly_passed: true
+  rescue:
+    - name: Preflight failed as expected
+      ansible.builtin.debug:
+        msg: "Preflight hat ungültige Eingabe korrekt abgelehnt."
+
+- name: Assert preflight did not pass
+  ansible.builtin.assert:
+    that:
+      - preflight_unexpectedly_passed is not defined
+    fail_msg: "Preflight hätte mit {{ bad_input.gitops_repo_url }} / Tokenlänge {{ bad_input.k3s_token | length }} fehlschlagen müssen."

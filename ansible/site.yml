@@ -1,0 +1,34 @@
+---
+- name: Preflight checks
+  hosts: k3s_cluster
+  gather_facts: false
+  roles:
+    - role: preflight
+
+- name: Harden all nodes
+  hosts: k3s_cluster
+  become: true
+  roles:
+    - role: common
+      tags: [common]
+
+- name: Install k3s server
+  hosts: k3s_server
+  become: true
+  roles:
+    - role: k3s_server
+      tags: [k3s]
+
+- name: Install k3s agents
+  hosts: k3s_agent
+  become: true
+  roles:
+    - role: k3s_agent
+      tags: [k3s]
+
+- name: Bootstrap GitOps (Argo CD)
+  hosts: k3s_server
+  become: true
+  roles:
+    - role: gitops_bootstrap
+      tags: [gitops]

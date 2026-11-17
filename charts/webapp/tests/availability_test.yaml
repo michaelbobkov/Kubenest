@@ -1,0 +1,49 @@
+suite: availability
+release:
+  name: webapp
+  namespace: webapp-staging
+tests:
+  - it: T-HC-08 renders a PodDisruptionBudget for more than one replica
+    template: pdb.yaml
+    set:
+      replicaCount: 2
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: spec.minAvailable
+          value: 1
+
+  - it: T-HC-08 skips the PodDisruptionBudget for a single replica
+    template: pdb.yaml
+    set:
+      replicaCount: 1
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: T-HC-09 renders an HPA when autoscaling is enabled
+    template: hpa.yaml
+    set:
+      autoscaling.enabled: true
+      autoscaling.minReplicas: 2
+      autoscaling.maxReplicas: 5
+    asserts:
+      - isKind:
+          of: HorizontalPodAutoscaler
+      - equal:
+          path: spec.maxReplicas
+          value: 5
+
+  - it: no HPA by default
+    template: hpa.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: T-HC-02 service account disables token automount
+    template: serviceaccount.yaml
+    asserts:
+      - equal:
+          path: automountServiceAccountToken
+          value: false

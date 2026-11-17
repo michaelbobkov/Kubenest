@@ -1,0 +1,43 @@
+# Secrets & lokale Konfiguration
+.env
+.env.*
+!.env.example
+.secrets/
+*.pem
+*.key
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+terraform/backend.tf
+*.tfplan
+
+# Ansible (Inventory wird aus Terraform erzeugt)
+ansible/inventory/hosts.yml
+*.retry
+
+# Python / Tools
+.venv/
+__pycache__/
+.pytest_cache/
+.cache/
+
+# Helm
+charts/*/charts/
+*.tgz
+
+# Editor/OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

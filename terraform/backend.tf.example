@@ -1,0 +1,22 @@
+# Remote State auf S3-kompatiblem Speicher (z. B. Hetzner Object Storage).
+# Aktivieren: nach backend.tf kopieren, Bucket anlegen (Versionierung an), dann `terraform init -migrate-state`.
+# Zugangsdaten NUR über Umgebungsvariablen: AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
+terraform {
+  backend "s3" {
+    bucket = "CHANGE-ME-tfstate"
+    key    = "project10/terraform.tfstate"
+    region = "eu-central"
+
+    endpoints = {
+      s3 = "https://nbg1.your-objectstorage.com"
+    }
+
+    use_lockfile                = true
+    skip_credentials_validation = true
+    skip_region_validation      = true
+    skip_requesting_account_id  = true
+    skip_metadata_api_check     = true
+    skip_s3_checksum            = true
+    use_path_style              = true
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":dependencyDashboard"],
+  "labels": ["dependencies"],
+  "minimumReleaseAge": "3 days",
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "k3s-Version in Ansible",
+      "managerFilePatterns": ["/^ansible/group_vars/all\\.yml$/"],
+      "matchStrings": ["k3s_version: (?<currentValue>v[^\\s]+)"],
+      "depNameTemplate": "k3s-io/k3s",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "Chart argo-cd in Ansible",
+      "managerFilePatterns": ["/^ansible/roles/gitops_bootstrap/defaults/main\\.yml$/"],
+      "matchStrings": ["gitops_bootstrap_argocd_chart_version: (?<currentValue>[^\\s]+)"],
+      "depNameTemplate": "argo-cd",
+      "registryUrlTemplate": "https://argoproj.github.io/argo-helm",
+      "datasourceTemplate": "helm"
+    },
+    {
+      "customType": "regex",
+      "description": "Chart argocd-apps in Ansible",
+      "managerFilePatterns": ["/^ansible/roles/gitops_bootstrap/defaults/main\\.yml$/"],
+      "matchStrings": ["gitops_bootstrap_apps_chart_version: (?<currentValue>[^\\s]+)"],
+      "depNameTemplate": "argocd-apps",
+      "registryUrlTemplate": "https://argoproj.github.io/argo-helm",
+      "datasourceTemplate": "helm"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: webapp
+  namespace: argocd
+  annotations:
+    # Projekt vor den Applications synchronisieren.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Demo-Web-App von project10 (staging + production)
+  sourceRepos:
+    - https://github.com/CHANGE-ME/project10.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: webapp-staging
+    - server: https://kubernetes.default.svc
+      namespace: webapp-production
+  # Cluster-weit nur Namespaces (für CreateNamespace=true).
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  # Nur die Kinds, die das Chart tatsächlich rendert (Least Privilege).
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ServiceAccount
+    - group: apps
+      kind: Deployment
+    - group: networking.k8s.io
+      kind: Ingress
+    - group: networking.k8s.io
+      kind: NetworkPolicy
+    - group: policy
+      kind: PodDisruptionBudget
+    - group: autoscaling
+      kind: HorizontalPodAutoscaler
+  orphanedResources:
+    warn: true

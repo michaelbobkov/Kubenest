@@ -1,0 +1,28 @@
+---
+# Der in k3s integrierte Helm-Controller installiert alles, was in gitops_bootstrap_manifests_dir liegt.
+# Die Root-Application wird so lange erneut versucht, bis die Argo-CD-CRDs existieren.
+- name: Install Argo CD via k3s HelmChart
+  ansible.builtin.template:
+    src: argocd.yaml.j2
+    dest: "{{ gitops_bootstrap_manifests_dir }}/argocd.yaml"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Install root Application (App-of-Apps)
+  ansible.builtin.template:
+    src: argocd-root-app.yaml.j2
+    dest: "{{ gitops_bootstrap_manifests_dir }}/argocd-root-app.yaml"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Wait for Argo CD server rollout
+  ansible.builtin.command: >-
+    {{ k3s_binary_path }} kubectl -n {{ gitops_bootstrap_namespace }}
+    rollout status deployment/argocd-server --timeout=60s
+  register: gitops_bootstrap_rollout
+  retries: 15
+  delay: 20
+  until: gitops_bootstrap_rollout.rc == 0
+  changed_when: false

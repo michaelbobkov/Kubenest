@@ -1,0 +1,12 @@
+# staging: wird bei jedem Merge auf main automatisch ausgerollt.
+replicaCount: 1
+
+message: Hello from project10 (staging)
+
+podDisruptionBudget:
+  enabled: false
+
+# Ingress aktivieren, sobald ein DNS-Eintrag auf die Node-IPs zeigt:
+# ingress:
+#   enabled: true
+#   host: staging.example.com

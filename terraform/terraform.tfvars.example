@@ -1,0 +1,10 @@
+# Kopieren nach terraform.tfvars (gitignored) und anpassen.
+cluster_name = "project10"
+location     = "nbg1"
+agent_count  = 2
+
+# Eigene öffentliche IP(s) – NIE 0.0.0.0/0 (wird von der Validierung abgelehnt).
+admin_cidrs = ["203.0.113.5/32"]
+
+# Inhalt von ~/.ssh/id_ed25519.pub
+ssh_public_key = "ssh-ed25519 AAAA... you@example"

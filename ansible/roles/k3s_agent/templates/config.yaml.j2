@@ -1,0 +1,2 @@
+# {{ ansible_managed }}
+{{ k3s_agent_config | combine(k3s_agent_extra_config) | to_nice_yaml(indent=2) }}

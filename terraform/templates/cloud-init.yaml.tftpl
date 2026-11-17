@@ -1,0 +1,23 @@
+#cloud-config
+# Minimal-Bootstrap: Admin-User + SSH-Härtung. Alles Weitere erledigt Ansible.
+users:
+  - name: ${admin_user}
+    groups: [sudo]
+    shell: /bin/bash
+    # Passwortloses sudo nur für den Key-basierten Admin-User (Ansible become).
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ${jsonencode(ssh_public_key)}
+disable_root: true
+ssh_pwauth: false
+package_update: true
+write_files:
+  - path: /etc/ssh/sshd_config.d/00-cloud-init-hardening.conf
+    permissions: "0644"
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+runcmd:
+  - [systemctl, reload, ssh]

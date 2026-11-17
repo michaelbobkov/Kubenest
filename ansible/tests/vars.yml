@@ -1,0 +1,10 @@
+---
+# Testwerte für tests/render.yml (keine echten Secrets).
+render_dir: /tmp/project10-render
+private_ip: 10.0.1.10
+ansible_host: 203.0.113.10
+k3s_flannel_iface: enp7s0
+k3s_token: test-token-0123456789abcdef0123456789abcdef
+k3s_server_private_ip: 10.0.1.10
+gitops_repo_url: https://github.com/example/project10.git
+gitops_target_revision: main
