@@ -55,7 +55,12 @@
       "required": ["runAsNonRoot", "seccompProfile"],
       "properties": {
         "runAsNonRoot": { "const": true },
-        "runAsUser": { "type": "integer", "minimum": 1 }
+        "runAsUser": { "type": "integer", "minimum": 1 },
+        "seccompProfile": {
+          "type": "object",
+          "required": ["type"],
+          "properties": { "type": { "enum": ["RuntimeDefault", "Localhost"] } }
+        }
       }
     },
     "securityContext": {
@@ -64,7 +69,13 @@
       "properties": {
         "allowPrivilegeEscalation": { "const": false },
         "privileged": { "const": false },
-        "readOnlyRootFilesystem": { "type": "boolean" }
+        "readOnlyRootFilesystem": { "const": true },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["drop"],
+          "properties": { "drop": { "type": "array", "contains": { "const": "ALL" } } }
+        }
       }
     },
     "networkPolicy": {

@@ -1,6 +1,6 @@
 # project10 – Globale Spezifikation
 
-Stand: 2026-11-15 · Status: v0.1.0 (initial)
+Stand: 2026-12-05 · Status: v0.2.0
 
 ## 1. Ziel und Grenzen
 
@@ -34,25 +34,25 @@ Laufzeit-Systeme: k3s (Kubernetes inkl. Traefik-Ingress, ServiceLB, Flannel), Ar
 
 ## 3. Technologie-Stack (geprüfte, aktuelle stabile Versionen)
 
-Prüfdatum: **2026-11-15**, Methode: `git ls-remote --tags` gegen das offizielle Repo
+Prüfdatum: **2026-12-05**, Methode: `git ls-remote --tags` gegen das offizielle Repo
 (stabile Tags, ohne alpha/beta/rc), k3s zusätzlich über `https://update.k3s.io/v1-release/channels` (Kanal `stable`).
 
 | Komponente | Version | Wo verwendet |
 |-----------|---------|--------------|
-| Terraform | 1.17.2 | `terraform/versions.tf` (`>= 1.17.0, < 2.0.0`), CI |
-| Provider `hetznercloud/hcloud` | 1.70.2 | `terraform/versions.tf` (`~> 1.70`) + `.terraform.lock.hcl` |
-| k3s | v1.37.2+k3s1 (Kanal stable) | `ansible/group_vars/all.yml` |
-| Argo CD | v3.6.1 (Chart `argo-cd` 10.18.0) | `ansible/roles/gitops_bootstrap/defaults` |
-| Chart `argocd-apps` | 2.0.8 | `ansible/roles/gitops_bootstrap/defaults` |
-| Helm | 4.3.2 | CI (lokal: Image `helmunittest/helm-unittest:4.3.0-1.2.1`) |
-| helm-unittest | 1.2.1 | CI, Chart-Tests |
-| ansible-core | 2.22.0 | `pyproject.toml` / `uv.lock` |
-| ansible-lint | 26.11.0 | `pyproject.toml` / `uv.lock` |
+| Terraform | 1.17.3 | `terraform/versions.tf` (`>= 1.17.0, < 2.0.0`), CI |
+| Provider `hetznercloud/hcloud` | 1.71.0 | `terraform/versions.tf` (`~> 1.71`) + `.terraform.lock.hcl` |
+| k3s | v1.37.3+k3s1 (Kanal stable) | `ansible/group_vars/all.yml` |
+| Argo CD | v3.6.4 (Chart `argo-cd` 10.20.4) | `ansible/roles/gitops_bootstrap/defaults` |
+| Chart `argocd-apps` | 2.0.10 | `ansible/roles/gitops_bootstrap/defaults` |
+| Helm | 4.3.2 | CI (lokal: Image `helmunittest/helm-unittest:4.3.2-1.3.0`) |
+| helm-unittest | 1.3.0 | CI, Chart-Tests |
+| ansible-core | 2.22.1 | `pyproject.toml` / `uv.lock` |
+| ansible-lint | 26.11.1 | `pyproject.toml` / `uv.lock` |
 | yamllint | 1.38.0 | `pyproject.toml` / `uv.lock` |
-| uv | 0.13.8 | Python-Toolchain (Ansible/Lint) |
+| uv | 0.13.13 | Python-Toolchain (Ansible/Lint) |
 | kubeconform | 0.8.0 | CI, Manifest-Validierung |
 | tflint | 0.66.0 | CI |
-| Trivy | 0.76.2 | CI (IaC-/Misconfig-Scan) |
+| Trivy | 0.77.0 | CI (IaC-, Abhängigkeits- und Image-Scan) |
 | gitleaks | 8.30.1 | CI + pre-commit |
 | actionlint | 1.7.12 | CI (Workflow-Lint) |
 | podinfo (Demo-Image) | 6.17.0 | `charts/webapp/Chart.yaml` (`appVersion`) |
@@ -117,3 +117,4 @@ A08 (Checksummen, GitOps-Integrität), A09 (Audit-Log), A10 (fail closed: defaul
 
 - [ADR-0001 Hetzner Cloud + k3s](decisions/0001-hetzner-k3s.md)
 - [ADR-0002 GitOps mit Argo CD (App-of-Apps, Mono-Repo)](decisions/0002-gitops-argocd.md)
+- [ADR-0003 Befristete Ausnahme für Schwachstellen im Demo-Image](decisions/0003-image-schwachstellen.md)

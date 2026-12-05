@@ -1,7 +1,7 @@
 ---
-# Versionen geprüft 2026-11-15 (argo-cd 10.18.0 = Argo CD v3.6.1)
-gitops_bootstrap_argocd_chart_version: 10.18.0
-gitops_bootstrap_apps_chart_version: 2.0.8
+# Versionen geprüft 2026-12-05 (argo-cd 10.20.4 = Argo CD v3.6.4)
+gitops_bootstrap_argocd_chart_version: 10.20.4
+gitops_bootstrap_apps_chart_version: 2.0.10
 gitops_bootstrap_helm_repo: https://argoproj.github.io/argo-helm
 gitops_bootstrap_namespace: argocd
 gitops_bootstrap_manifests_dir: /var/lib/rancher/k3s/server/manifests
@@ -10,6 +10,10 @@ gitops_bootstrap_manifests_dir: /var/lib/rancher/k3s/server/manifests
 # UI nur per `kubectl port-forward` (kein Ingress).
 gitops_bootstrap_argocd_values:
   fullnameOverride: argocd
+  global:
+    networkPolicy:
+      create: true
+      defaultDenyIngress: true
   dex:
     enabled: false
   notifications:
@@ -24,10 +28,24 @@ gitops_bootstrap_argocd_values:
 gitops_bootstrap_root_path: gitops/apps
 
 gitops_bootstrap_root_app_values:
+  # Die Root-Application darf ausschließlich AppProjects/Applications im Argo-CD-Namespace anlegen.
+  projects:
+    bootstrap:
+      namespace: "{{ gitops_bootstrap_namespace }}"
+      sourceRepos:
+        - "{{ gitops_repo_url }}"
+      destinations:
+        - server: https://kubernetes.default.svc
+          namespace: "{{ gitops_bootstrap_namespace }}"
+      namespaceResourceWhitelist:
+        - group: argoproj.io
+          kind: AppProject
+        - group: argoproj.io
+          kind: Application
   applications:
     root:
       namespace: "{{ gitops_bootstrap_namespace }}"
-      project: default
+      project: bootstrap
       source:
         repoURL: "{{ gitops_repo_url }}"
         targetRevision: "{{ gitops_target_revision }}"

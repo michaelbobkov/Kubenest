@@ -1,6 +1,6 @@
 ---
-# Versionen (geprüft 2026-11-15, siehe docs/spec/SPEC.md)
-k3s_version: v1.37.2+k3s1
+# Versionen (geprüft 2026-12-05, siehe docs/spec/SPEC.md)
+k3s_version: v1.37.3+k3s1
 k3s_binary_path: /usr/local/bin/k3s
 
 # Secrets und umgebungsabhängige Werte nur aus der Umgebung (.env), nie im Repo.

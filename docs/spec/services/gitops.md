@@ -23,7 +23,7 @@ graph LR
 ```
 
 ## 3. Technologien
-Argo CD v3.6.1 (CRDs `argoproj.io/v1alpha1`), kubeconform 0.8.0 mit CRD-Schemas aus
+Argo CD v3.6.4 (CRDs `argoproj.io/v1alpha1`), kubeconform 0.8.0 mit CRD-Schemas aus
 dem datreeio CRDs-catalog, pytest + PyYAML (Policy-Tests, Versionen in `uv.lock`).
 
 ## 4. Struktur
@@ -68,6 +68,7 @@ Automatischer Sync mit Retry (Backoff 5 s → max. 3 min, 5 Versuche).
 | T-GO-04 | contract | Chart-Pfad und valueFiles existieren; einheitliche `repoURL`; im AppProject erlaubt | Schnittstelle | green |
 | T-GO-05 | policy | AppProject beschränkt Ziele/Cluster-Ressourcen; Apps nutzen Projekt `webapp` | A01 | green |
 | T-GO-06 | policy | production: ≥ 2 Replikas, `targetRevision` kein `HEAD` | Verfügbarkeit | green |
+| T-GO-07 | policy | Jede Umgebung pinnt das Image per sha256-Digest | X-04 / A08 | green |
 
 ## 11. Workflows
 `ci.yml` Job `gitops`: kubeconform (T-GO-01) + `pytest tests/gitops` (T-GO-02…06).
@@ -77,3 +78,4 @@ Argo-CD-UI (port-forward), `argocd app list`, Argo-CD-Metriken (Prometheus).
 
 ## 13. Changelog
 - 2026-11-15 – Initiale Version.
+- 2026-12-05 – Image per Digest gepinnt (T-GO-07).

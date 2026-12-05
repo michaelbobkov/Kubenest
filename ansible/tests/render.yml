@@ -101,6 +101,24 @@
           - (root_chart.spec.valuesContent | from_yaml).applications.root.source.path == 'gitops/apps'
           - (root_chart.spec.valuesContent | from_yaml).applications.root.syncPolicy.automated.selfHeal is true
 
+    - name: T-AN-06 root application is confined to a restricted bootstrap project
+      vars:
+        apps_values: "{{ root_chart.spec.valuesContent | from_yaml }}"
+        project: "{{ apps_values.projects.bootstrap }}"
+      ansible.builtin.assert:
+        that:
+          - apps_values.applications.root.project == 'bootstrap'
+          - project.sourceRepos == [gitops_repo_url]
+          - project.destinations | map(attribute='namespace') | list == ['argocd']
+          - project.namespaceResourceWhitelist | map(attribute='kind') | sort(case_sensitive=true) | list == ['AppProject', 'Application']
+          - project.clusterResourceWhitelist | default([]) | length == 0
+
+    - name: T-AN-07 Argo CD denies ingress by default
+      ansible.builtin.assert:
+        that:
+          - (argocd_chart.spec.valuesContent | from_yaml).global.networkPolicy.create is true
+          - (argocd_chart.spec.valuesContent | from_yaml).global.networkPolicy.defaultDenyIngress is true
+
     - name: T-AN-04 preflight accepts valid input
       ansible.builtin.include_role:
         name: preflight

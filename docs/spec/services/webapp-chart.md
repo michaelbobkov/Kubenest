@@ -22,7 +22,7 @@ graph LR
 | Name | Version | Zweck | Geprüft |
 |------|---------|-------|---------|
 | Helm | 4.3.2 | Templating | 2026-11-15 |
-| helm-unittest | 1.2.1 | Unit-Tests | 2026-11-15 |
+| helm-unittest | 1.3.0 | Unit-Tests | 2026-11-15 |
 | kubeconform | 0.8.0 | Schema-Validierung | 2026-11-15 |
 | podinfo | 6.17.0 | Demo-Image (`appVersion`) | 2026-11-15, `git ls-remote stefanprodan/podinfo` |
 
@@ -83,6 +83,7 @@ PDB, `topologySpreadConstraints` über Nodes.
 | T-HC-10 | unit | Schema lehnt `image.tag: latest` ab | X-04 | green |
 | T-HC-11 | unit | Probes konfiguriert | Verfügbarkeit | green |
 | T-HC-12 | contract | Chart mit staging-/production-Values rendert und ist gültig (kubeconform, strict) | Schnittstelle gitops | green |
+| T-HC-13 | unit | Schema lehnt schreibbares Root-FS, zusätzliche/fehlende Capability-Drops, `Unconfined`, UID 0 ab | X-05 | green |
 | G-HC-01 | lint | `helm lint --strict` | Qualität | green |
 
 ## 11. Workflows
@@ -93,3 +94,4 @@ podinfo stellt `/metrics` (Prometheus) bereit; Logs strukturiert (JSON) auf stdo
 
 ## 13. Changelog
 - 2026-11-15 – Initiale Version.
+- 2026-12-05 – Values-Schema verschärft (T-HC-13), helm-unittest 1.3.0.

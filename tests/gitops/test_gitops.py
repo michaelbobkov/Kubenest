@@ -124,6 +124,12 @@ def test_t_go_05_project_is_synced_before_applications() -> None:
     assert int(annotations["argocd.argoproj.io/sync-wave"]) < 0
 
 
+@pytest.mark.parametrize("app", APPLICATIONS, ids=_app_id)
+def test_t_go_07_image_is_pinned_by_digest(app: Manifest) -> None:
+    digest = _merged_values(app).get("image", {}).get("digest", "")
+    assert re.fullmatch(r"sha256:[a-f0-9]{64}", digest)
+
+
 def test_t_go_06_production_is_highly_available_and_pinned() -> None:
     (prod,) = [a for a in APPLICATIONS if _env(a) == "production"]
     assert prod["spec"]["source"]["targetRevision"] not in ("", "HEAD")

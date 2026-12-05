@@ -63,6 +63,15 @@ variable "admin_cidrs" {
     condition     = !anytrue([for c in var.admin_cidrs : contains(["0.0.0.0/0", "::/0"], c)])
     error_message = "admin_cidrs darf nicht 0.0.0.0/0 oder ::/0 enthalten (SSH/Kube-API nicht weltweit öffnen)."
   }
+
+  # Auch /0 mit anderer Basisadresse oder Aufteilungen wie 0.0.0.0/1 + 128.0.0.0/1 ablehnen.
+  validation {
+    condition = alltrue([
+      for c in var.admin_cidrs :
+      try(tonumber(split("/", c)[1]) >= (strcontains(c, ":") ? 32 : 8), false)
+    ])
+    error_message = "admin_cidrs ist zu breit: mindestens /8 (IPv4) bzw. /32 (IPv6)."
+  }
 }
 
 variable "ssh_public_key" {

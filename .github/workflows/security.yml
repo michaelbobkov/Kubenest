@@ -38,7 +38,7 @@ jobs:
       - name: Trivy IaC scan (HIGH/CRITICAL blockieren)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          version: v0.76.2
+          version: v0.77.0
           scan-type: config
           scan-ref: .
           severity: HIGH,CRITICAL
@@ -49,7 +49,50 @@ jobs:
       - name: Upload results to code scanning
         # Forks haben keine security-events-Berechtigung.
         if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: trivy-config.sarif
           category: trivy-config
+
+  dependencies:
+    name: trivy fs (uv.lock)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Abhängigkeiten scannen (HIGH/CRITICAL blockieren)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          scan-type: fs
+          scan-ref: uv.lock
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+        env:
+          TRIVY_INCLUDE_DEV_DEPS: "true"
+
+  image:
+    name: trivy image (Demo-Image)
+    runs-on: ubuntu-24.04
+    steps:
+      # CRITICAL blockiert. HIGH wird nur berichtet: befristete Ausnahme, siehe ADR-0003.
+      - name: CRITICAL-Schwachstellen blockieren
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          scan-type: image
+          image-ref: ghcr.io/stefanprodan/podinfo@sha256:fa2f27c1a8561097e5144bfc0853eba6054d743b68b03de4cad4675616ddefb0
+          scanners: vuln
+          severity: CRITICAL
+          exit-code: "1"
+      - name: HIGH-Schwachstellen berichten
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          scan-type: image
+          image-ref: ghcr.io/stefanprodan/podinfo@sha256:fa2f27c1a8561097e5144bfc0853eba6054d743b68b03de4cad4675616ddefb0
+          scanners: vuln
+          severity: HIGH
+          exit-code: "0"

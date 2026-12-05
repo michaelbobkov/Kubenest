@@ -26,11 +26,11 @@ graph LR
 ## 3. Technologien
 | Name | Version | Zweck | Geprüft |
 |------|---------|-------|---------|
-| ansible-core | 2.22.0 | Engine | 2026-11-15, `git ls-remote ansible/ansible`, `uv.lock` |
-| ansible-lint | 26.11.0 | Lint | 2026-11-15, `uv.lock` |
-| k3s | v1.37.2+k3s1 | Kubernetes | 2026-11-15, Kanal stable |
-| Chart argo-cd | 10.18.0 (Argo CD v3.6.1) | GitOps-Controller | 2026-11-15, Chart.yaml im Tag |
-| Chart argocd-apps | 2.0.8 | Root-Application | 2026-11-15 |
+| ansible-core | 2.22.1 | Engine | 2026-11-15, `git ls-remote ansible/ansible`, `uv.lock` |
+| ansible-lint | 26.11.1 | Lint | 2026-11-15, `uv.lock` |
+| k3s | v1.37.3+k3s1 | Kubernetes | 2026-11-15, Kanal stable |
+| Chart argo-cd | 10.20.4 (Argo CD v3.6.4) | GitOps-Controller | 2026-11-15, Chart.yaml im Tag |
+| Chart argocd-apps | 2.0.10 | Root-Application | 2026-11-15 |
 Nur Module aus `ansible.builtin` – **keine** zusätzlichen Collections.
 
 ## 4. Struktur
@@ -72,7 +72,10 @@ Erzeugt auf Nodes: `/etc/rancher/k3s/config.yaml` (0600), `/etc/rancher/k3s/audi
   `write-kubeconfig-mode: "0600"`, API-Audit-Log, Kommunikation über private IPs (`node-ip`, `flannel-iface`).
 - Supply Chain: Binary-Download nur mit `checksum: sha256:<release-url>`.
 - Preflight bricht ab bei fehlendem/zu kurzem Token oder Nicht-HTTPS-Repo-URL (fail fast).
-- Argo CD: UI nicht exponiert, Dex deaktiviert.
+- Argo CD: UI nicht exponiert, Dex deaktiviert, Ingress per NetworkPolicy default-deny.
+- Root-Application läuft im AppProject `bootstrap` (nur dieses Repo, nur `AppProject`/`Application` im
+  Namespace `argocd`). Restrisiko: Wer nach `main` mergen darf, kann weitere AppProjects definieren →
+  Branch-Protection mit Review ist Pflicht.
 
 ## 9. Performance
 Parallelität über `forks`; Facts-Caching nicht nötig. Idempotent (zweiter Lauf: 0 changed).
@@ -85,6 +88,8 @@ Parallelität über `forks`; Facts-Caching nicht nötig. Idempotent (zweiter Lau
 | T-AN-03 | render | Templates gerendert: sshd-Härtung, k3s-Server (secrets-encryption, protect-kernel-defaults, audit, private node-ip), Agent nutzt private Server-IP, HelmCharts gepinnt + Repo-URL | X-03/X-04/X-06/X-07 | green |
 | T-AN-04 | render | Preflight schlägt bei zu kurzem Token / http-Repo fehl | X-02 | green |
 | T-AN-05 | e2e (manuell) | `site.yml` gegen echten Cluster, zweiter Lauf idempotent | Funktion | planned |
+| T-AN-06 | render | Root-Application nutzt das eingeschränkte AppProject `bootstrap` | A01 | green |
+| T-AN-07 | render | Argo CD: NetworkPolicies mit default-deny Ingress | X-05 | green |
 
 ## 11. Workflows
 `ci.yml` Job `ansible`: `uv sync --frozen` → ansible-lint → syntax-check → render-test.
@@ -94,3 +99,4 @@ k3s-Logs via `journalctl -u k3s`/`k3s-agent`; API-Audit-Log `/var/log/k3s-audit/
 
 ## 13. Changelog
 - 2026-11-15 – Initiale Version.
+- 2026-12-05 – Argo CD v3.6.4 (Security-Advisories vom 2026-11-24), k3s v1.37.3, Projekt `bootstrap`, default-deny.

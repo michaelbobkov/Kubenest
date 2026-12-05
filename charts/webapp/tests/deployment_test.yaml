@@ -96,3 +96,33 @@ tests:
       image.tag: latest
     asserts:
       - failedTemplate: {}
+
+  - it: T-HC-13 rejects a writable root filesystem via values schema
+    set:
+      securityContext.readOnlyRootFilesystem: false
+    asserts:
+      - failedTemplate: {}
+
+  - it: T-HC-13 rejects added capabilities via values schema
+    set:
+      securityContext.capabilities.add: [SYS_ADMIN]
+    asserts:
+      - failedTemplate: {}
+
+  - it: T-HC-13 rejects keeping default capabilities via values schema
+    set:
+      securityContext.capabilities.drop: [NET_RAW]
+    asserts:
+      - failedTemplate: {}
+
+  - it: T-HC-13 rejects an unconfined seccomp profile via values schema
+    set:
+      podSecurityContext.seccompProfile.type: Unconfined
+    asserts:
+      - failedTemplate: {}
+
+  - it: T-HC-13 rejects running as root user via values schema
+    set:
+      podSecurityContext.runAsUser: 0
+    asserts:
+      - failedTemplate: {}

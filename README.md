@@ -104,12 +104,12 @@ Privates Repo: in Argo CD ein Repository-Secret anlegen (Deploy-Key oder Token, 
 
 | Bereich | Befehl | Inhalt |
 |---------|--------|--------|
-| Terraform | `make tf-test` | 11 `terraform test`-Runs mit Mock-Provider (kein Token nötig) |
+| Terraform | `make tf-test` | 14 `terraform test`-Runs mit Mock-Provider (kein Token nötig) |
 | Ansible | `make ansible-test` | Syntax-Check, Render-/Policy-Tests, Preflight-Negativtests |
-| Helm | `make helm-test` | 21 helm-unittest-Tests, kubeconform je Umgebung |
-| GitOps | `make gitops-test` | kubeconform gegen Argo-CD-CRDs, 13 pytest-Policy-Tests |
+| Helm | `make helm-test` | 26 helm-unittest-Tests, kubeconform je Umgebung |
+| GitOps | `make gitops-test` | kubeconform gegen Argo-CD-CRDs, 15 pytest-Policy-Tests |
 | Lint | `make lint` | yamllint, terraform fmt, tflint, ansible-lint (production), helm lint |
-| Security | `make security` | gitleaks, Trivy IaC-Scan (HIGH/CRITICAL blockiert) |
+| Security | `make security` | gitleaks, Trivy IaC-Scan (HIGH/CRITICAL blockiert); CI zusätzlich Abhängigkeits- und Image-Scan |
 
 `make test` führt alle Tests aus; dieselben Gates laufen in GitHub Actions (`ci.yml`, `security.yml`).
 

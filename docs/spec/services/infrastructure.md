@@ -22,8 +22,8 @@ graph LR
 ## 3. Technologien
 | Name | Version | Zweck | Geprüft |
 |------|---------|-------|---------|
-| Terraform | 1.17.2 (Constraint `>= 1.17.0, < 2.0.0`) | IaC | 2026-11-15, `git ls-remote hashicorp/terraform` |
-| hetznercloud/hcloud | 1.70.2 (`~> 1.70`) | Provider | 2026-11-15, `git ls-remote` + Lockfile |
+| Terraform | 1.17.3 (Constraint `>= 1.17.0, < 2.0.0`) | IaC | 2026-11-15, `git ls-remote hashicorp/terraform` |
+| hetznercloud/hcloud | 1.71.0 (`~> 1.71`) | Provider | 2026-11-15, `git ls-remote` + Lockfile |
 | tflint | 0.66.0 | Lint | 2026-11-15 |
 Keine weiteren Provider (Inventory wird als String-Output erzeugt statt über `hashicorp/local`).
 
@@ -47,7 +47,7 @@ terraform/
 ## 5. API (Ein-/Ausgaben)
 Eingaben (`variables.tf`): `cluster_name`, `location`, `network_zone`, `image`,
 `control_plane_server_type`, `agent_server_type`, `agent_count` (0–10), `admin_cidrs`
-(Pflicht, ohne `0.0.0.0/0`/`::/0`), `ssh_public_key` (Pflicht, ed25519/ecdsa/rsa),
+(Pflicht, mindestens /8 IPv4 bzw. /32 IPv6), `ssh_public_key` (Pflicht, ed25519/ecdsa/rsa),
 `network_cidr`, `subnet_cidr`, `enable_protection` (Default `true`), `labels`.
 Ausgaben: `control_plane_ipv4`, `agent_ipv4`, `kube_api_endpoint`, `ansible_inventory`.
 
@@ -86,6 +86,7 @@ Placement Group `spread` (Ausfall eines Hosts trifft max. eine VM). Servertypen 
 | T-TF-07 | unit | `agent_count` außerhalb 0–10 wird abgelehnt | X-02 | green |
 | T-TF-08 | unit | ungültiger `ssh_public_key` wird abgelehnt | X-02 | green |
 | T-TF-09 | unit | alle Server hängen an der Firewall und der Placement Group | X-03 | green |
+| T-TF-10 | unit | zu breite `admin_cidrs` (`x.x.x.x/0`, Aufteilung in /1, IPv6 /3) werden abgelehnt | X-03 | green |
 | G-TF-01 | lint | `terraform fmt -check`, `terraform validate`, `tflint` | Qualität | green |
 | G-TF-02 | security | Trivy config scan (HIGH/CRITICAL blockiert) | A02 | green |
 
@@ -100,3 +101,4 @@ Hetzner-Konsole/Metriken; Labels `project`, `cluster`, `role` auf allen Ressourc
 
 ## 13. Changelog
 - 2026-11-15 – Initiale Version.
+- 2026-12-05 – Security-Fix: `admin_cidrs`-Prüfung ließ z. B. `10.0.0.0/0` oder zwei /1-Netze durch. Terraform 1.17.3, hcloud 1.71.0.

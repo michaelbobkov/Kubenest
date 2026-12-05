@@ -50,6 +50,30 @@ run "rejects_admin_cidrs_open_to_the_world_ipv6" {
   expect_failures = [var.admin_cidrs]
 }
 
+run "rejects_admin_cidrs_with_zero_prefix" {
+  command = plan
+  variables {
+    admin_cidrs = ["10.0.0.0/0"]
+  }
+  expect_failures = [var.admin_cidrs]
+}
+
+run "rejects_admin_cidrs_split_world" {
+  command = plan
+  variables {
+    admin_cidrs = ["0.0.0.0/1", "128.0.0.0/1"]
+  }
+  expect_failures = [var.admin_cidrs]
+}
+
+run "rejects_admin_cidrs_very_broad_ipv6" {
+  command = plan
+  variables {
+    admin_cidrs = ["2000::/3"]
+  }
+  expect_failures = [var.admin_cidrs]
+}
+
 # T-TF-07
 run "rejects_too_many_agents" {
   command = plan
