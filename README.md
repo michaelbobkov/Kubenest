@@ -3,7 +3,6 @@
 **Ein gehärteter k3s-Cluster in der Hetzner Cloud – komplett als Code.**
 Terraform baut die Infrastruktur, Ansible installiert Kubernetes, Helm paketiert die App, Argo CD rollt sie per GitOps aus.
 
-> Technischer Bezeichner: `project10` (Ordnername sowie Präfix für Cluster- und Cloud-Ressourcen). Der Anzeigename „Kubenest" ändert daran nichts.
 
 ```mermaid
 graph LR
